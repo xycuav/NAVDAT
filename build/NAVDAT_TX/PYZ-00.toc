@@ -1,4 +1,4 @@
-('g:\\NAVDAT_en\\build\\NAVDAT_TX\\PYZ-00.pyz',
+('G:\\NAVDAT_en\\build\\NAVDAT_TX\\PYZ-00.pyz',
  [('IPython',
    'D:\\ProgramData\\miniconda3\\envs\\work\\Lib\\site-packages\\IPython\\__init__.py',
    'PYMODULE'),

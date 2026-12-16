@@ -573,9 +573,11 @@ def modulate_frame(profile: Profile, message: Message, tx_gain: float = 0.6,
     scrambled = payload_bits ^ prbs_bits(len(payload_bits))
     coded = np.concatenate([codec.encode(scrambled[i * codec.k:(i + 1) * codec.k])
                             for i in range(blocks)])
+    # The LDPC block length can be slightly shorter than the cell capacity;
+    # repeat coded bits into the leftover cells so every data cell carries a
+    # valid QAM symbol instead of a zero-padding point at the origin.
+    coded = np.resize(coded, profile.coded_bits_total)
     cells = qam_map(coded, profile.modulation)
-    if len(cells) < profile.data_cells_per_block:
-        cells = np.pad(cells, (0, profile.data_cells_per_block - len(cells)))
     cells = cells[:profile.data_cells_per_block]
 
     mis_cells = qam_map(build_mis(profile), "4QAM")

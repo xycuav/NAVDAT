@@ -76,7 +76,7 @@ class TxApp:
         right.grid(row=0, column=1, sticky="nsew")
 
         ttk.Label(left, text="Message text (UTF-8)").pack(anchor="w")
-        self.text = scrolledtext.ScrolledText(left, height=12, wrap=tk.WORD, font=("Microsoft YaHei", 10))
+        self.text = scrolledtext.ScrolledText(left, height=12, width=48, wrap=tk.WORD, font=("Microsoft YaHei", 10))
         self.text.pack(fill=tk.BOTH, expand=True)
         self.text.insert("1.0", "NAVDAT baseband loopback test: this message was sent by the transmitter.\nHello from the NAVDAT modulator!")
 
@@ -139,15 +139,16 @@ class TxApp:
             var.trace_add("write", lambda *_: self._refresh_info())
         self._refresh_info()
 
-        self.fig = Figure(figsize=(7.2, 5.0), dpi=100)
-        self.ax_wave = self.fig.add_subplot(311)
-        self.ax_spec = self.fig.add_subplot(312)
-        self.ax_const = self.fig.add_subplot(313)
+        self.fig = Figure(figsize=(6.5, 3.7), dpi=100)
+        gs = self.fig.add_gridspec(2, 2, width_ratios=[1.9, 1.0])
+        self.ax_wave = self.fig.add_subplot(gs[0, 0])
+        self.ax_spec = self.fig.add_subplot(gs[1, 0])
+        self.ax_const = self.fig.add_subplot(gs[:, 1])
         self.canvas = FigureCanvasTkAgg(self.fig, master=right)
         self.canvas.get_tk_widget().grid(row=9, column=0, columnspan=2, sticky="nsew", pady=4)
         right.rowconfigure(9, weight=1)
         top.rowconfigure(0, weight=1)
-        top.columnconfigure(0, weight=1)
+        top.columnconfigure(0, weight=0)
         top.columnconfigure(1, weight=1)
 
         logframe = ttk.LabelFrame(root, text="Run Log", padding=4)
@@ -279,7 +280,7 @@ class TxApp:
         self.ax_wave.clear()
         self.ax_wave.plot(t, seg.real, lw=0.7, label="I")
         self.ax_wave.plot(t, seg.imag, lw=0.7, alpha=0.6, label="Q")
-        self.ax_wave.set_title("Baseband waveform - data symbol 5 (I/Q)")
+        self.ax_wave.set_title("Baseband waveform - data symbol 5 (I/Q)", fontsize=9)
         self.ax_wave.set_xlabel("ms")
         self.ax_wave.legend(loc="upper right", fontsize=8)
         self.ax_wave.grid(alpha=0.3)
@@ -289,27 +290,39 @@ class TxApp:
         freqs = np.fft.fftshift(np.fft.fftfreq(len(frame), 1 / nc.FS)) / 1000
         band = np.abs(freqs) <= max(6, p.bw_khz * 0.7)
         self.ax_spec.plot(freqs[band], 20 * np.log10(np.abs(spec[band]) + 1e-6), lw=0.8)
-        self.ax_spec.set_title("Baseband spectrum (whole frame)")
+        self.ax_spec.set_title("Baseband spectrum (whole frame)", fontsize=9)
         self.ax_spec.set_xlabel("kHz")
         self.ax_spec.set_ylabel("dB")
         self.ax_spec.grid(alpha=0.3)
 
         self.ax_const.clear()
         cells = []
+        pilot_mag = []
         for s in range(1, nc.NSYM):
             offset = s * sym_len + p.cp
             spectrum = np.fft.fft(frame[offset:offset + p.nfft]) / p.nfft
+            for k in p.pilot_carriers(s):
+                pilot_mag.append(abs(spectrum[int(k) % p.nfft]))
             for k in p.data_carriers(s):
-                cells.append(spectrum[k % p.nfft])
+                cells.append(spectrum[int(k) % p.nfft])
         if cells:
             c = np.asarray(cells)
-            self.ax_const.scatter(c.real, c.imag, s=5, alpha=0.6)
+            # The transmitted frame is scaled to the TX level (RMS = tx gain);
+            # restore the unit-average-power constellation using the pilots,
+            # whose transmitted magnitude is known (sqrt(2)).
+            scale = (float(np.mean(pilot_mag)) / np.sqrt(2.0)
+                     if pilot_mag else float(np.sqrt(np.mean(np.abs(c) ** 2))))
+            if scale > 1e-12:
+                c = c / scale
+            self.ax_const.scatter(c.real, c.imag, s=6, alpha=0.65)
         self.ax_const.axhline(0, color="gray", lw=0.5)
         self.ax_const.axvline(0, color="gray", lw=0.5)
-        self.ax_const.set_title("DS constellation ({} / current message)".format(p.modulation))
+        self.ax_const.set_title("DS constellation ({})".format(p.modulation), fontsize=9)
         self.ax_const.set_xlim(-1.4, 1.4)
         self.ax_const.set_ylim(-1.4, 1.4)
         self.ax_const.set_aspect("equal")
+        self.ax_const.tick_params(labelsize=8)
+        self.ax_const.grid(alpha=0.3)
         self.fig.tight_layout()
         self.canvas.draw()
 
