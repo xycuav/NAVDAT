@@ -18,6 +18,23 @@ Copy these two files to another Windows 64-bit PC (no Python, conda or dependenc
 
 Each EXE is a one-file bundle (~70 MB) and unpacks itself into a temporary folder at startup, so the first start may take a few seconds.
 
+## Web interface (browser GUI — `mainweb` branch)
+
+This branch adds a browser-based alternative to the Tkinter GUIs. The original `tx_app.py` / `rx_app.py` and the EXE builds are unchanged and remain available on the `main` branch.
+
+Requirements on the computer that **runs the server**: Python 3.10+ with `numpy` and `matplotlib` (`pip install -r requirements.txt`). Client computers only need a modern browser — nothing is installed there.
+
+On Windows, double-click `start_tx_web.bat` and `start_rx_web.bat`, or run in two terminals:
+
+```bash
+python tx_web.py        # opens http://127.0.0.1:8765/ in a browser
+python rx_web.py        # opens http://127.0.0.1:8766/ in a browser
+```
+
+Add `--no-browser` if you want to open the address manually, and `--port N` to choose another web port (if a port is busy, the next free one is used automatically). Press Ctrl+C in the terminal to stop a server. The UDP baseband settings and format are identical to the desktop apps: start the receiver first, keep `127.0.0.1:5000` for a loopback, or set the transmitter target IP to the receiver address and the receiver listen IP to `0.0.0.0`. The web pages show live metrics, decoded messages, baseband/constellation plots, and let you export IQ samples or messages.
+
+To use it on another PC, copy the `.py` files plus `requirements.txt`, install the two Python packages once, and run the two scripts. No EXE packaging is needed.
+
 ## 1. Environment
 
 Use the conda `work` environment (numpy, matplotlib and tkinter are already installed):
@@ -100,6 +117,9 @@ These simplifications affect bit-exact interoperability with third-party equipme
 
 - `navdat_core.py` — physical layer and message codec
 - `navdat_tables.py` — sync/pilot sequences extracted from the recommendation PDF
-- `tx_app.py` / `rx_app.py` — the two independent GUIs
+- `tx_app.py` / `rx_app.py` — the original Tkinter GUIs (`main` branch)
+- `tx_web.py` / `rx_web.py` — browser-based TX/RX servers (`mainweb` branch)
+- `web_common.py` / `web_pages.py` — standard-library HTTP server and embedded HTML/CSS/JS
+- `start_tx_web.bat` / `start_rx_web.bat` — Windows one-click launchers for the web servers
 - `test_basic.py` — loopback tests
 - `_ref/` — standard texts extracted from the PDFs (for reference)
